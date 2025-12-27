@@ -539,6 +539,11 @@
 
   <canvas id="confetti"></canvas>
 
+  <!-- ✅ AUDIO FILE LOKAL: taruh mp3 di folder yang sama dengan HTML -->
+  <audio id="bgMusic" preload="auto" loop>
+    <source src="happy-birthday-357371.mp3" type="audio/mpeg">
+  </audio>
+
   <main class="wrap">
     <section class="shell">
       <!-- LEFT -->
@@ -572,7 +577,7 @@
             <div class="divider"></div>
 
             <p class="subtitle" id="msgOut" style="margin-top:0">
-              Selamat Ulang Tahun semoga panjang umur, langkahmu makin ringan, dan rezekimu makin lancar. 💗
+              Selamat Ulang Tahun semoga panjang umur,sehat selalu, langkahmu makin ringan, dan rezekimu makin lancar. 💗
             </p>
 
             <div class="sig">— dibuat dengan vibes boneka yang gemes ✨</div>
@@ -616,7 +621,7 @@
             Isi nama & pesan, nanti otomatis tampil di kartu sebelah kiri.
           </p>
 
-          <div class="row">
+          <div class="row"> 
             <div>
               <label for="name">Nama yang ulang tahun</label>
               <input id="name" type="text" placeholder="Contoh: Mona / Sabi / Ayang" value="Dewi Dubil" />
@@ -633,11 +638,11 @@
           <div class="row">
             <div>
               <label for="accent">Mood (opsional)</label>
-              <input id="accent" type="text" placeholder="Contoh: lucu, manis, elegan" value="manis" />
+              <input id="accent" type="text" placeholder="" value="" />
             </div>
             <div>
-              <label for="date">Tanggal (opsional)</label>
-              <input id="date" type="text" placeholder="Contoh: 28 Des 2025" />
+              <label for="date">Tanggal</label>
+              <input id="date" type="text" placeholder="28 Desember 2025" />
             </div>
           </div>
 
@@ -646,7 +651,7 @@
           </div>
 
           <p class="footerNote" id="footerNote">
-            Tip: klik tombol Download untuk menyimpan kartu jadi gambar.buat story/DM.
+            Tip: klik tombol Play untuk musik 🎵
           </p>
         </div>
       </aside>
@@ -691,70 +696,55 @@
       toast("Kartu di-update ✨");
     });
 
-    // live update
     ["name","from","wish","accent","date"].forEach(id=>{
       $(id).addEventListener("input", updateCard);
     });
     updateCard();
 
-    // --- Copy text
-    $("btnCopy").addEventListener("click", async () => {
-      const name = $("name").value.trim() || "Kamu";
-      const from = $("from").value.trim() || "Dari aku";
-      const wish = $("wish").value.trim() || "Happy Birthday! 🎂";
-      const date = $("date").value.trim();
+    // --- (OPTIONAL) Copy / Download safety (biar gak error kalau tombolnya gak ada)
+    const btnCopy = $("btnCopy");
+    if(btnCopy){
+      btnCopy.addEventListener("click", async () => {
+        const name = $("name").value.trim() || "Kamu";
+        const from = $("from").value.trim() || "Dari aku";
+        const wish = $("wish").value.trim() || "Happy Birthday! 🎂";
+        const date = $("date").value.trim();
 
-      const text =
+        const text =
 `Happy Birthday, ${name}! 🎀🧸
 ${wish}
 ${date ? "Tanggal: " + date + "\\n" : ""}${from}`;
 
-      try{
-        await navigator.clipboard.writeText(text);
-        toast("Ucapan disalin ✅");
-      }catch(e){
-        toast("Gagal copy (izin clipboard) 😅");
-      }
-    });
-
-    // --- Music (simple beep-ish using WebAudio, no external file)
-    let audioCtx = null;
-    let isPlaying = false;
-    let melodyTimer = null;
-
-    function playTinyMelody(){
-      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const notes = [523.25, 659.25, 783.99, 659.25, 698.46, 659.25, 523.25]; // C5 E5 G5 ...
-      let i = 0;
-
-      const tick = () => {
-        if(!isPlaying) return;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "sine";
-        o.frequency.value = notes[i % notes.length];
-        g.gain.value = 0.06;
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start();
-        o.stop(audioCtx.currentTime + 0.18);
-        i++;
-        melodyTimer = setTimeout(tick, 220);
-      };
-      tick();
+        try{
+          await navigator.clipboard.writeText(text);
+          toast("Ucapan disalin ✅");
+        }catch(e){
+          toast("Gagal copy (izin clipboard) 😅");
+        }
+      });
     }
+
+    // --- Music (MP3 lokal)
+    const music = $("bgMusic");
+    let isPlaying = false;
+    if(music) music.volume = 0.45;
 
     $("btnMusic").addEventListener("click", async () => {
       isPlaying = !isPlaying;
       $("btnMusic").textContent = isPlaying ? "⏸️ Pause" : "🎵 Play";
+
       if(isPlaying){
-        try{ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-        catch(e){}
-        popConfetti(80);
-        toast("Musik mini ON 🎵");
-        playTinyMelody();
+        try{
+          await music.play(); // wajib klik user
+          popConfetti(80);
+          toast("Musik ON 🎵");
+        }catch(e){
+          isPlaying = false;
+          $("btnMusic").textContent = "🎵 Play";
+          toast("Gagal play. Pastikan mp3 satu folder & dibuka via server.");
+        }
       }else{
-        clearTimeout(melodyTimer);
+        music.pause();
         toast("Musik OFF");
       }
     });
@@ -784,7 +774,6 @@ ${date ? "Tanggal: " + date + "\\n" : ""}${from}`;
           va: rand(-0.18,0.18),
           life: rand(80, 140),
           t: 0,
-          // no manual color: use HSL based on random hue (still dynamic)
           hue: rand(0, 360)
         });
       }
@@ -798,7 +787,7 @@ ${date ? "Tanggal: " + date + "\\n" : ""}${from}`;
         p.x += p.vx;
         p.y += p.vy;
         p.a += p.va;
-        p.vy += 0.02; // gravity
+        p.vy += 0.02;
         const alpha = Math.max(0, 1 - p.t/p.life);
 
         ctx.save();
@@ -820,68 +809,6 @@ ${date ? "Tanggal: " + date + "\\n" : ""}${from}`;
       toast("Yay! 🎉");
     });
 
-    // --- Download as PNG (uses native browser feature: SVG foreignObject trick)
-    // Note: works in modern browsers; if blocked, screenshot via browser is ok.
-    $("btnDownload").addEventListener("click", async ()=>{
-      // create a lightweight snapshot of left card content
-      const target = document.querySelector(".hero");
-      const rect = target.getBoundingClientRect();
-
-      // Use html2canvas is not allowed (external lib). We'll do a simple "print to image" with SVG foreignObject.
-      const cloned = target.cloneNode(true);
-      cloned.style.margin = "0";
-      cloned.style.width = rect.width + "px";
-      cloned.style.height = rect.height + "px";
-
-      // Wrap in container with same background to look nice
-      const wrapper = document.createElement("div");
-      wrapper.style.width = rect.width + "px";
-      wrapper.style.height = rect.height + "px";
-      wrapper.style.background = "linear-gradient(135deg, #fff2fb, #f2f6ff)";
-      wrapper.style.padding = "0";
-      wrapper.appendChild(cloned);
-
-      const data = new XMLSerializer().serializeToString(wrapper);
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${rect.width}" height="${rect.height}">
-          <foreignObject width="100%" height="100%">
-            <div xmlns="http://www.w3.org/1999/xhtml">${data}</div>
-          </foreignObject>
-        </svg>
-      `;
-
-      const blob = new Blob([svg], {type:"image/svg+xml;charset=utf-8"});
-      const url = URL.createObjectURL(blob);
-
-      const img = new Image();
-      img.onload = () => {
-        const out = document.createElement("canvas");
-        out.width = Math.floor(rect.width * 2);
-        out.height = Math.floor(rect.height * 2);
-        const octx = out.getContext("2d");
-        octx.scale(2,2);
-        octx.drawImage(img, 0, 0);
-
-        URL.revokeObjectURL(url);
-
-        out.toBlob((png)=>{
-          if(!png){ toast("Gagal export 😅"); return; }
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(png);
-          a.download = "birthday-doll-card.png";
-          a.click();
-          setTimeout(()=> URL.revokeObjectURL(a.href), 1200);
-          toast("PNG tersimpan ✅");
-        }, "image/png");
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        toast("Browser memblok export. Coba screenshot 🙏");
-      };
-      img.src = url;
-    });
-
-    // fire a little confetti on load
     setTimeout(()=>popConfetti(90), 450);
   </script>
 </body>
